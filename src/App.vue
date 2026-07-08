@@ -6,7 +6,7 @@ import registerTheme from "@utils/registerTheme";
 const interacts = ref([]);
 
 useNuiEvent("Show", (payload) => {
-  const { Id, Expanded, X, Y, Scale, Key, Suptitle, Title } = payload;
+  const { Id, Expanded, X, Y, Scale, Key, Suptitle, Title, Icon } = payload;
 
   if (
     typeof Id !== "string" ||
@@ -16,6 +16,7 @@ useNuiEvent("Show", (payload) => {
     typeof Scale !== "number" ||
     typeof Key !== "string" ||
     typeof Title !== "string" ||
+    (Icon && typeof Icon !== "string") ||
     (Suptitle && typeof Suptitle !== "string")
   ) return;
 
@@ -96,13 +97,19 @@ onMounted(() => {
           >
             {{ interact.Key }}
           </p>
-
           <div
             v-else
             key="dot"
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-2 bg-main rounded"
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
           >
-            <div class="absolute inset-0 scale-150 bg-main/70 rounded animate-ping" />
+            <div v-if="interact.Icon" class="relative flex items-center justify-center text-white">
+              <i :class="['absolute inset-0 text-md text-white/70 animate-ping pointer-events-none', interact.Icon]" />
+              <i :class="['relative z-10 text-md', interact.Icon]" />
+            </div>
+
+            <div v-else class="relative size-2 bg-main rounded-full">
+              <div class="absolute inset-0 scale-150 bg-main/70 rounded-full animate-ping" />
+            </div>
           </div>
         </Transition>
       </div>
