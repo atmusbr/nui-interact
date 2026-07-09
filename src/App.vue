@@ -1,49 +1,76 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { useNuiEvent } from "@composables/useNuiEvent";
+import fetchNui from "@utils/fetchNui";
 import registerTheme from "@utils/registerTheme";
 
 const interacts = ref([]);
+let updateInterval = null
+
+function isValidInteract(data) {
+  return (
+    data &&
+    typeof data.Id === 'string' &&
+    typeof data.Expanded === 'boolean' &&
+    typeof data.X === 'number' &&
+    typeof data.Y === 'number' &&
+    typeof data.Scale === 'number' &&
+    typeof data.Key === 'string' &&
+    typeof data.Title === 'string' &&
+    (!data.Icon || typeof data.Icon === 'string') &&
+    (!data.Suptitle || typeof data.Suptitle === 'string')
+  )
+}
+
+function startUpdater() {
+  if (updateInterval) return
+
+  updateInterval = setInterval(async () => {
+    if (!interacts.value.length) return
+
+    try {
+      const ids = interacts.value.map((item) => item.Id)
+      const updated = await fetchNui('Update', { Ids: ids })
+      if (!Array.isArray(updated)) return
+
+      for (const item of updated) {
+        const current = interacts.value.find((interact) => interact.Id === item.Id)
+        if (!current) continue
+
+        if (typeof item.Expanded === 'boolean') current.Expanded = item.Expanded
+        if (typeof item.X === 'number') current.X = item.X
+        if (typeof item.Y === 'number') current.Y = item.Y
+        if (typeof item.Scale === 'number') current.Scale = item.Scale
+      }
+    } catch {
+      //
+    }
+  }, 30)
+}
+
+function stopUpdaterIfEmpty() {
+  if (interacts.value.length > 0 || !updateInterval) return
+
+  clearInterval(updateInterval)
+  updateInterval = null
+}
 
 useNuiEvent("Show", (payload) => {
-  const { Id, Expanded, X, Y, Scale, Key, Suptitle, Title, Icon } = payload;
+  if (!isValidInteract(payload)) return
 
-  if (
-    typeof Id !== "string" ||
-    typeof Expanded !== "boolean" ||
-    typeof X !== "number" ||
-    typeof Y !== "number" ||
-    typeof Scale !== "number" ||
-    typeof Key !== "string" ||
-    typeof Title !== "string" ||
-    (Icon && typeof Icon !== "string") ||
-    (Suptitle && typeof Suptitle !== "string")
-  ) return;
+  const exists = interacts.value.find((p) => p.Id === payload.Id)
+  if (exists) Object.assign(exists, payload)
+  else interacts.value.push(payload)
 
-  const exists = interacts.value.find((p) => p.Id === Id);
-  if (exists) {
-    Object.assign(exists, payload);
-    return;
-  }
-
-  interacts.value.push(payload);
-});
-
-useNuiEvent("Update", (payload) => {
-  const interact = interacts.value.find((p) => p.Id === payload.Id);
-  if (!interact) return;
-
-  Object.assign(interact, {
-    Expanded: payload.Expanded,
-    X: payload.X,
-    Y: payload.Y,
-    Scale: payload.Scale,
-  });
+  startUpdater()
 });
 
 useNuiEvent("Remove", (id) => {
   const index = interacts.value.findIndex((p) => p.Id === id);
-  if (index !== -1) interacts.value.splice(index, 1);
+  if (index !== -1) {
+    interacts.value.splice(index, 1);
+    stopUpdaterIfEmpty();
+  }
 });
 
 onMounted(() => {
@@ -102,14 +129,8 @@ onMounted(() => {
             key="dot"
             class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
           >
-            <div v-if="interact.Icon" class="relative flex items-center justify-center text-white">
-              <i :class="['absolute inset-0 text-md text-white/70 animate-ping pointer-events-none', interact.Icon]" />
-              <i :class="['relative z-10 text-md', interact.Icon]" />
-            </div>
-
-            <div v-else class="relative size-2 bg-main rounded-full">
-              <div class="absolute inset-0 scale-150 bg-main/70 rounded-full animate-ping" />
-            </div>
+            <i v-if="interact.Icon" :class="['text-main text-md', interact.Icon]" />
+            <div v-else class="relative size-2 bg-main rounded-full" />
           </div>
         </Transition>
       </div>

@@ -87,16 +87,14 @@ if (import.meta.env.DEV && isBrowser()) {
     show: (Data = {
       Id: "1",
       Key: "E",
-      Icon: "atm atm-home-01",
+      Icon: "atm atm-bank",
       Suptitle: "Pressione para",
       Title: "Abrir a garagem",
       Expanded: false,
-      X: .90,
+      X: .50,
       Y: .50,
-      Scale: 0.5
+      Scale: 1.0
     }) => send("Show", Data),
-    update: (Data = { Id: "1", Expanded: true, X: .90, Y: .50, Scale: 1 }) =>
-      send("Update", Data),
     remove: () => send("Remove"),
   };
 
@@ -107,7 +105,6 @@ if (import.meta.env.DEV && isBrowser()) {
       [
         "%c[mock] Helpers de teste (window.nui):",
         "  nui.show({\n\tId: \"1\",\n\tKey: \"E\",\n\tIcon: \"atm atm-home-01\",\n\tSuptitle: \"Interagir com\",\n\tTitle: \"Abrir Garagem\",\n\tExpanded: false,\n\tX: .90,\n\tY: .50,\n\tScale: 0.5\n  })                                              // mostra a dica",
-        "  nui.update({\n\tId: \"1\",\n\tExpanded: true,\n\tX: .90,\n\tY: .50,\n\tScale: 1\n  })                                              // atualiza",
         "  nui.remove(\"1\")                                 // remove",
         "  nui.send('MeuEvento', { chave: 'valor' })       // evento customizado",
       ].join("\n"),
